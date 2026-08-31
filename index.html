@@ -1,0 +1,1396 @@
+
+ <!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Personal Birthday Universe</title>
+<meta name="description" content="A cinematic interactive birthday gift — dreamy midnight universe experience." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23806cff'/%3E%3C/svg%3E" />
+<style>
+/* ===== Reset & Base ===== */
+:root{
+  --bg-1: #05060a;
+  --bg-2: #070818;
+  --accent-1: #8b5cf6; /* purple */
+  --accent-2: #7dd3fc; /* blue */
+  --accent-3: #fbcfe8; /* pink */
+  --gold: #f6c85b;
+  --glass: rgba(255,255,255,0.06);
+  --glass-2: rgba(255,255,255,0.04);
+  --glass-border: rgba(255,255,255,0.08);
+  --glass-highlight: rgba(255,255,255,0.02);
+  --text: #e6e9f2;
+  --muted: #a3acc9;
+  --max-width: 1100px;
+  --transition: 450ms cubic-bezier(.2,.9,.25,1);
+  --easeInOut: cubic-bezier(.2,.9,.25,1);
+  --shadow-lg: 0 20px 50px rgba(2,6,23,0.7);
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  background: radial-gradient(1200px 600px at 10% 10%, rgba(120,50,210,0.08), transparent),
+              radial-gradient(900px 400px at 90% 80%, rgba(120,80,220,0.05), transparent),
+              linear-gradient(180deg,var(--bg-1),var(--bg-2));
+  color:var(--text);
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  overflow:hidden;
+  touch-action:manipulation;
+}
+
+/* container for the whole cinematic journey */
+.app {
+  position:relative;
+  width:100%;
+  height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+
+/* Canvas layers */
+.canvas-layer {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:0;
+}
+
+/* Content stage */
+.stage {
+  position:relative;
+  width:100%;
+  height:100%;
+  z-index:10;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  max-width:var(--max-width);
+  margin:0 auto;
+  padding:clamp(20px,4vw,48px);
+}
+
+/* Scene wrapper for transitions */
+.scene {
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  transition:opacity var(--transition), transform var(--transition);
+  will-change:opacity, transform;
+  pointer-events:none;
+  opacity:0;
+  transform:translateY(20px) scale(.995);
+}
+.scene.active {
+  opacity:1;
+  pointer-events:auto;
+  transform:none;
+}
+
+/* Common panel */
+.panel {
+  width:100%;
+  max-width:980px;
+  margin:0 auto;
+  background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border-radius:18px;
+  padding:clamp(22px,3vw,40px);
+  box-shadow:var(--shadow-lg);
+  border:1px solid var(--glass-border);
+  backdrop-filter: blur(8px) saturate(120%);
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+  display:flex;
+  gap:20px;
+  align-items:center;
+  justify-content:space-between;
+  color:var(--text);
+}
+
+/* Left text column */
+.panel .copy {
+  flex:1 1 480px;
+  min-width:260px;
+}
+.hint {
+  color:var(--muted);
+  font-size:14px;
+  letter-spacing:0.08em;
+  text-transform:uppercase;
+  margin-bottom:12px;
+}
+
+/* Heading styles */
+.title {
+  font-weight:700;
+  font-size:clamp(28px,4.4vw,52px);
+  line-height:1.02;
+  margin:0 0 12px 0;
+  text-shadow: 0 4px 18px rgba(120,80,220,0.18), 0 1px 0 rgba(0,0,0,0.2);
+  background: linear-gradient(90deg, var(--accent-1), var(--accent-2), var(--accent-3));
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+.lead {
+  color:var(--muted);
+  font-size:16px;
+  line-height:1.6;
+  margin-bottom:18px;
+}
+
+/* Buttons */
+.controls {
+  display:flex;
+  gap:12px;
+  align-items:center;
+  margin-top:8px;
+}
+.btn {
+  --btn-bg: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+  --btn-border: rgba(255,255,255,0.06);
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  padding:12px 18px;
+  border-radius:12px;
+  border:1px solid var(--btn-border);
+  background:var(--btn-bg);
+  color:var(--text);
+  cursor:pointer;
+  font-weight:600;
+  transition: transform 220ms var(--easeInOut), box-shadow 220ms var(--easeInOut);
+  box-shadow: 0 6px 20px rgba(2,6,23,0.55);
+  text-decoration:none;
+  user-select:none;
+}
+.btn:active{ transform:translateY(2px) scale(.998) }
+.btn:focus{ outline:3px solid rgba(139,92,246,0.14); outline-offset:3px }
+.btn.primary {
+  background: linear-gradient(90deg, rgba(139,92,246,0.18), rgba(125,211,252,0.08));
+  border:1px solid rgba(139,92,246,0.28);
+  box-shadow: 0 10px 30px rgba(125,80,220,0.12), 0 2px 10px rgba(7,6,23,0.6);
+}
+.btn.ghost {
+  background:transparent;
+  border:1px dashed rgba(255,255,255,0.05);
+}
+
+/* Magic gift scene */
+.gift-wrap {
+  width:420px;
+  height:360px;
+  perspective:1200px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.gift {
+  width:240px;
+  height:180px;
+  position:relative;
+  transform-style:preserve-3d;
+  transition: transform 600ms var(--easeInOut);
+  will-change:transform;
+}
+.gift .box {
+  position:absolute;
+  inset:0;
+  border-radius:14px;
+  background:linear-gradient(180deg, rgba(70,24,120,0.95), rgba(18,10,40,0.9));
+  box-shadow: 0 30px 80px rgba(12,8,40,0.7), 0 4px 20px rgba(125,88,220,0.08);
+  border:1px solid rgba(255,255,255,0.04);
+  transform-style:preserve-3d;
+  overflow:visible;
+}
+.ribbon {
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%) rotate(0deg);
+  width:80%;
+  height:36px;
+  border-radius:18px;
+  background:linear-gradient(90deg, rgba(139,92,246,0.9), rgba(251,207,232,0.9));
+  box-shadow:0 6px 18px rgba(120,70,200,0.28);
+  z-index:20;
+  transition: transform 420ms var(--easeInOut);
+  pointer-events:none;
+}
+/* vertical ribbon */
+.ribbon.v {
+  width:16px;
+  height:120%;
+  top:50%;
+  left:48%;
+  transform:translate(-50%,-50%);
+  border-radius:12px;
+  background:linear-gradient(180deg, rgba(123,63,204,0.9), rgba(255,205,240,0.88));
+}
+/* bow */
+.bow {
+  position:absolute;
+  left:50%;
+  top:18%;
+  transform:translateX(-50%) scale(1);
+  width:70px;
+  height:34px;
+  border-radius:20px;
+  background:linear-gradient(90deg, rgba(255,210,240,0.98), rgba(139,92,246,0.9));
+  box-shadow:0 8px 20px rgba(120,70,200,0.25);
+  z-index:30;
+}
+/* lid */
+.lid {
+  position:absolute;
+  left:0;
+  right:0;
+  top:-22px;
+  height:48px;
+  border-radius:14px 14px 8px 8px;
+  background:linear-gradient(180deg, rgba(180,110,245,0.12), rgba(10,6,30,0.7));
+  transform-origin:center bottom;
+  transition:transform 800ms cubic-bezier(.15,.9,.2,1);
+  z-index:25;
+  border:1px solid rgba(255,255,255,0.04);
+  box-shadow: 0 18px 50px rgba(16,8,40,0.6);
+  overflow:visible;
+}
+.lid.open { transform: rotateX(-75deg) translateY(-8px) scale(1.02) }
+
+/* box interior light */
+.light-beam {
+  position:absolute;
+  inset:40% 10% 10% 10%;
+  pointer-events:none;
+  border-radius:12px;
+  background: radial-gradient(closest-side, rgba(255,240,200,0.9), rgba(255,200,100,0.07) 40%, transparent 60%);
+  filter:blur(18px) saturate(140%);
+  opacity:0;
+  transition:opacity 420ms ease;
+  z-index:12;
+}
+
+/* small caption under gift */
+.caption {
+  margin-top:18px;
+  color:var(--muted);
+  font-size:14px;
+  text-align:center;
+}
+
+/* Reveal scene */
+.reveal {
+  text-align:center;
+  padding:40px;
+}
+.reveal .cake {
+  width:320px;
+  margin:22px auto 0;
+  transform-style:preserve-3d;
+}
+.cake .tier {
+  background: linear-gradient(180deg,#fffbf7,#fff6f2);
+  border-radius:18px;
+  box-shadow: 0 10px 50px rgba(2,6,23,0.5);
+  border:1px solid rgba(0,0,0,0.05);
+  padding:16px;
+}
+.candle-row {
+  display:flex;
+  gap:10px;
+  justify-content:center;
+  margin-top:12px;
+}
+.candle {
+  width:6px;
+  height:30px;
+  background: linear-gradient(180deg,#ffd6b6,#ffb471);
+  border-radius:3px;
+  position:relative;
+  transform-origin:bottom center;
+  transition: transform 300ms ease;
+}
+.flame {
+  position:absolute;
+  top:-12px;
+  left:50%;
+  transform:translateX(-50%) rotate(0deg);
+  width:10px;
+  height:18px;
+  border-radius:50% 50% 50% 50%;
+  background: radial-gradient(circle at 40% 30%, #fff7c8, #ffd86b 35%, rgba(255,120,80,0.9) 65%, transparent 70%);
+  filter:blur(0.6px) drop-shadow(0 2px 8px rgba(255,150,80,0.22));
+  transition: opacity 400ms ease, transform 350ms ease;
+  will-change:opacity, transform;
+}
+.candle.extinguished .flame { opacity:0; transform:translateY(-6px) scale(.8) }
+.smoke {
+  position:absolute;
+  top:-10px;
+  left:50%;
+  transform:translateX(-50%);
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  pointer-events:none;
+  opacity:0;
+}
+
+/* Letter */
+.letter-card {
+  width:680px;
+  max-width:92%;
+  margin:12px auto 0;
+  border-radius:14px;
+  padding:24px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border:1px solid rgba(255,255,255,0.04);
+  box-shadow: 0 30px 80px rgba(10,8,30,0.6);
+  backdrop-filter: blur(6px);
+  transform-origin:center;
+}
+.letter-inner {
+  font-size:16px;
+  line-height:1.6;
+  color:var(--text);
+  min-height:120px;
+  white-space:pre-wrap;
+  letter-spacing:0.01em;
+}
+
+/* stars area */
+.stars-area {
+  width:100%;
+  height:480px;
+  border-radius:14px;
+  overflow:hidden;
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  gap:18px;
+}
+.star-grid {
+  position:absolute;
+  inset:0;
+}
+.star {
+  position:absolute;
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:linear-gradient(180deg, #fff, #ffd6a6);
+  box-shadow:0 4px 18px rgba(255,200,140,0.12), 0 0 12px rgba(255,230,180,0.08);
+  transform-origin:center;
+  cursor:pointer;
+  transition: transform 280ms ease, box-shadow 280ms ease;
+}
+.star.discovered {
+  transform:scale(1.8);
+  box-shadow:0 20px 60px rgba(255,200,100,0.25);
+}
+
+/* music player */
+.player {
+  display:flex;
+  gap:12px;
+  align-items:center;
+  margin-left:auto;
+}
+.player .visual {
+  width:110px;
+  height:36px;
+  background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border-radius:10px;
+  display:flex;
+  gap:6px;
+  padding:6px;
+  align-items:center;
+  justify-content:flex-start;
+  border:1px solid rgba(255,255,255,0.04);
+}
+.bar {
+  width:6px;
+  height:18px;
+  background:linear-gradient(180deg,var(--accent-1),var(--accent-2));
+  border-radius:3px;
+  transform-origin:bottom;
+}
+
+/* final cinematic overlay */
+.final-overlay {
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  gap:18px;
+  background:linear-gradient(180deg, rgba(2,2,6,0.6), rgba(0,0,0,0.85));
+  z-index:60;
+  pointer-events:none;
+  opacity:0;
+  transition:opacity 900ms var(--easeInOut);
+}
+.final-overlay.show { opacity:1; pointer-events:auto }
+.final-hero {
+  font-size:clamp(28px,6vw,64px);
+  font-weight:800;
+  text-align:center;
+  line-height:1;
+  background: linear-gradient(90deg, #fff,#f6c85b 28%, #ffd7fa 58%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  text-shadow: 0 10px 40px rgba(100,30,200,0.18);
+}
+
+/* cursor follower */
+.cursor {
+  position:fixed;
+  z-index:9999;
+  width:54px;
+  height:54px;
+  left:0;top:0;
+  margin-left:-27px;margin-top:-27px;
+  pointer-events:none;
+  border-radius:50%;
+  background: radial-gradient(circle at 40% 35%, rgba(125,211,252,0.12), rgba(139,92,246,0.06) 40%, transparent 60%);
+  box-shadow:0 6px 30px rgba(120,70,200,0.12), inset 0 1px 0 rgba(255,255,255,0.02);
+  transform:translate3d(0,0,0) scale(0.8);
+  transition: transform 280ms var(--easeInOut), opacity 300ms;
+  opacity:0.9;
+  backdrop-filter: blur(2px);
+}
+
+/* Accessibility and reduced motion */
+@media (prefers-reduced-motion: reduce){
+  * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  .cursor { display:none }
+}
+
+/* Responsive tweaks */
+@media (max-width:820px){
+  .panel { flex-direction:column; align-items:flex-start; padding:18px }
+  .player { margin-left:0; width:100%; justify-content:space-between }
+  .gift-wrap { width:100%; height:auto; transform:scale(.95) }
+  .title{ font-size:28px }
+}
+@media (max-width:480px){
+  .btn { padding:10px 14px; font-size:14px }
+  .stage { padding:14px }
+  .panel { padding:14px; border-radius:12px }
+  .cursor { display:none }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app" aria-live="polite">
+  <!-- Canvas layers: particles, confetti, fireworks, stars -->
+  <canvas id="bgCanvas" class="canvas-layer" aria-hidden="true"></canvas>
+  <canvas id="effectCanvas" class="canvas-layer" aria-hidden="true"></canvas>
+
+  <div class="stage" role="main">
+    <!-- Scene 01: Invitation -->
+    <section id="scene-invite" class="scene active" aria-labelledby="invite-title" tabindex="-1">
+      <div class="panel" role="region" aria-describedby="invite-desc">
+        <div class="copy">
+          <div class="hint">A message from the universe</div>
+          <h1 id="invite-title" class="title">Someone has prepared something special for you...</h1>
+          <p id="invite-desc" class="lead">Would you like to open a little world made just for you? Gently step in — there are surprises waiting.</p>
+          <div class="controls">
+            <button class="btn primary" id="openGiftBtn" aria-haspopup="dialog" aria-controls="scene-gift">Open Your Gift ✨</button>
+            <button class="btn ghost" id="skipBtn">Skip to Reveal</button>
+          </div>
+        </div>
+        <div style="min-width:260px;display:flex;flex-direction:column;align-items:center;gap:12px">
+          <div aria-hidden="true" style="width:220px;height:220px;border-radius:16px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.03);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 30px rgba(2,6,23,0.6)">
+            <div style="width:140px;height:140px;border-radius:12px;background:conic-gradient(from 180deg, rgba(139,92,246,0.16), rgba(125,211,252,0.14));display:flex;align-items:center;justify-content:center">
+              <svg width="64" height="64" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 7a2 2 0 012-2h3l2 3h6a2 2 0 012 2v7a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" stroke="white" stroke-opacity="0.9" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+          </div>
+          <div class="caption">Click the button to begin — experience recommended in a quiet place with sound on (optional).</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scene 02: Gift -->
+    <section id="scene-gift" class="scene" aria-labelledby="gift-title" tabindex="-1">
+      <div style="width:100%;max-width:980px;display:flex;flex-direction:column;align-items:center;gap:12px">
+        <div class="hint">A small, exquisite box</div>
+        <h2 id="gift-title" class="title" style="font-size:clamp(20px,3.6vw,36px);background:linear-gradient(90deg,#ffd7fa,#7dd3fc);-webkit-background-clip:text;color:transparent">There's something inside...</h2>
+        <div class="gift-wrap" aria-hidden="false">
+          <div class="gift" id="gift" role="img" aria-label="A floating gift box, tilt it with your cursor">
+            <div class="lid" id="giftLid"></div>
+            <div class="box" id="giftBox">
+              <div class="ribbon v" aria-hidden="true"></div>
+              <div class="ribbon" aria-hidden="true"></div>
+              <div class="bow" aria-hidden="true"></div>
+              <div class="light-beam" id="boxLight" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+        <div class="caption">Move your mouse to tilt the box. It senses touch on mobile too.</div>
+        <div class="controls">
+          <button class="btn primary" id="unwrapBtn">Unwrap the Surprise 🎁</button>
+          <button class="btn ghost" id="backToInvite">Back</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scene 03: Birthday Reveal -->
+    <section id="scene-reveal" class="scene" aria-labelledby="reveal-title" tabindex="-1">
+      <div class="reveal">
+        <div class="hint">A personal moment</div>
+        <h2 id="reveal-title" class="title" style="font-size:clamp(28px,5vw,56px)">Happy Birthday, <span id="whoName">Friend</span>! 🎉</h2>
+        <p class="lead">Today isn't just another day... It's a celebration of YOU.</p>
+
+        <div class="cake" aria-hidden="false" id="cake">
+          <div class="tier" style="height:120px;border-radius:20px;padding:20px;display:flex;flex-direction:column;align-items:center;justify-content:center">
+            <div style="width:140px;height:30px;border-radius:999px;background:linear-gradient(90deg,#ffe9d6,#ffd7b6);box-shadow:inset 0 2px 6px rgba(255,255,255,0.2)"></div>
+            <div class="candle-row" id="candleRow" aria-hidden="false">
+              <!-- candles will be injected -->
+            </div>
+          </div>
+        </div>
+
+        <div class="controls" style="justify-content:center;margin-top:18px">
+          <button class="btn primary" id="wishBtn">Make a Wish ✨</button>
+          <button class="btn ghost" id="openLetterBtn">Read the Letter 💌</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scene 04: The Letter -->
+    <section id="scene-letter" class="scene" aria-labelledby="letter-title" tabindex="-1">
+      <div style="width:100%;display:flex;flex-direction:column;align-items:center">
+        <div class="hint">A note from someone who cares</div>
+        <h2 id="letter-title" class="title" style="font-size:clamp(20px,3.6vw,40px);background:linear-gradient(90deg,#ffd7fa,#f6c85b);-webkit-background-clip:text;color:transparent">Someone wrote something for you...</h2>
+        <div class="letter-card" role="article" aria-label="Personal letter">
+          <div class="letter-inner" id="letterContent" tabindex="0" aria-live="polite"></div>
+        </div>
+        <div class="controls" style="margin-top:14px">
+          <button class="btn primary" id="readAgainBtn">Read Again</button>
+          <button class="btn ghost" id="toStarsBtn">Make One More Wish</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scene 05: Wishing Stars -->
+    <section id="scene-stars" class="scene" aria-labelledby="stars-title" tabindex="-1">
+      <div style="width:100%;max-width:980px;display:flex;flex-direction:column;align-items:center;gap:12px">
+        <div class="hint">A small constellation</div>
+        <h2 id="stars-title" class="title" style="font-size:clamp(20px,3.6vw,40px);background:linear-gradient(90deg,#7dd3fc,#ffd7fa);-webkit-background-clip:text;color:transparent">Make One More Wish</h2>
+        <div class="stars-area" role="application" aria-label="Interactive star field" id="starsArea">
+          <div class="star-grid" id="starGrid" aria-hidden="true"></div>
+          <div class="lead" style="z-index:2">Click a star to reveal a little message from the universe.</div>
+        </div>
+        <div class="controls">
+          <button class="btn primary" id="finishStarsBtn">Finish</button>
+          <button class="btn ghost" id="backToReveal">Back</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Player and top-right controls (accessible in all scenes) -->
+    <div style="position:absolute;right:20px;top:20px;z-index:40;display:flex;gap:10px;align-items:center">
+      <div class="player" role="region" aria-label="Music player">
+        <button class="btn" id="playBtn" aria-pressed="false">Play Our Song 🎵</button>
+        <button class="btn" id="muteBtn" aria-pressed="false">Mute</button>
+        <div class="visual" aria-hidden="true" id="visualizer">
+          <div class="bar" style="height:8px"></div><div class="bar" style="height:12px"></div><div class="bar" style="height:10px"></div>
+        </div>
+      </div>
+      <button class="btn" id="finalBtn" title="See final surprise">One Last Thing…</button>
+    </div>
+
+    <!-- Final cinematic overlay -->
+    <div class="final-overlay" id="finalOverlay" role="dialog" aria-hidden="true">
+      <div class="final-hero" id="finalHero">One last thing...</div>
+      <div style="opacity:0.85;color:var(--muted);max-width:760px;text-align:center">Your presence makes this world a little more interesting.</div>
+    </div>
+  </div>
+  <!-- custom cursor (desktop only) -->
+  <div class="cursor" id="cursor" aria-hidden="true"></div>
+
+  <!-- Accessible audio element (not autoplay) -->
+  <audio id="bgAudio" preload="auto" crossorigin="anonymous"></audio>
+</div>
+
+<script>
+/*
+  Birthday Cinematic Experience
+  - Single-file experience with modular JS
+  - Configuration object for easy customization
+*/
+const birthdayConfig = {
+  name: " someone special ", // change the name shown in the reveal
+  letter: `Hey there,
+
+A little universe was packed into this tiny place just to celebrate you. I hope today you feel noticed, loved, and quietly celebrated — the kind of celebration that stays with you long after the day ends.
+
+Keep your curiosity. Keep your light. The world is kinder because you're in it.
+
+With fondness,
+Someone who believes in you.`,
+  music: " audio.mp3", // local relative path; site works without it   
+  memories: [], // optional images / urls for future extension
+  theme: "dreamy"
+};
+
+/* ===== Utilities ===== */
+const isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* Scenes */
+const scenes = {
+  invite: document.getElementById("scene-invite"),
+  gift: document.getElementById("scene-gift"),
+  reveal: document.getElementById("scene-reveal"),
+  letter: document.getElementById("scene-letter"),
+  stars: document.getElementById("scene-stars"),
+};
+let currentScene = "invite";
+
+/* DOM refs */
+const openGiftBtn = document.getElementById("openGiftBtn");
+const skipBtn = document.getElementById("skipBtn");
+const backToInvite = document.getElementById("backToInvite");
+const unwrapBtn = document.getElementById("unwrapBtn");
+const gift = document.getElementById("gift");
+const giftLid = document.getElementById("giftLid");
+const boxLight = document.getElementById("boxLight");
+const whoName = document.getElementById("whoName");
+const candleRow = document.getElementById("candleRow");
+const wishBtn = document.getElementById("wishBtn");
+const openLetterBtn = document.getElementById("openLetterBtn");
+const letterContent = document.getElementById("letterContent");
+const readAgainBtn = document.getElementById("readAgainBtn");
+const toStarsBtn = document.getElementById("toStarsBtn");
+const starsArea = document.getElementById("starsArea");
+const starGrid = document.getElementById("starGrid");
+const finishStarsBtn = document.getElementById("finishStarsBtn");
+const backToReveal = document.getElementById("backToReveal");
+const playBtn = document.getElementById("playBtn");
+const muteBtn = document.getElementById("muteBtn");
+const finalBtn = document.getElementById("finalBtn");
+const finalOverlay = document.getElementById("finalOverlay");
+const finalHero = document.getElementById("finalHero");
+const visualizerEl = document.getElementById("visualizer");
+const audioEl = document.getElementById("bgAudio");
+const cursor = document.getElementById("cursor");
+const app = document.getElementById("app");
+const bgCanvas = document.getElementById("bgCanvas");
+const effectCanvas = document.getElementById("effectCanvas");
+
+/* Audio setup (lazy) */
+let audioCtx, audioSource, analyser, dataArray, animationIdAudio;
+let audioReady = false;
+
+/* Particle engines state */
+let bgParticles = [];
+let effectParticles = [];
+let confetti = [];
+let fireworks = [];
+let stars = [];
+let discoveredCount = 0;
+const starMessages = [
+ "May God always keep His hand upon you and protect you from every hardship.",
+"May your life be filled with peace, love, and countless blessings. Happy Birthday! 🙏❤️",
+"May every tear in your life be replaced with a beautiful reason to smile.",
+"May God bless you with a heart full of peace and a life full of happiness. 🌸",
+"May you never feel alone in any chapter of your life.",
+"May God always send the right people, right opportunities, and right blessings your way. 🙏",
+"May God give you strength when life feels difficult and hope when things seem uncertain.",
+"May you always find your way back to happiness. ❤️",
+"May your heart never lose its kindness, no matter what life brings.",
+"May God bless your beautiful soul with peace, love, and happiness. 🌷",
+"May the coming years heal every sadness and bring countless moments worth smiling about.",
+"May you always remain under God's loving protection. 🙏",
+"May God bless you with the courage to face every storm and the patience to wait for better days.",
+"May happiness always find you. ❤️",
+"May every silent prayer of your heart be heard by God.",
+"May He bless you with everything your heart truly deserves. 🙏✨",
+"May your future be brighter than your past and your heart lighter than it has ever been.",
+"Wishing you a life full of God's blessings. ❤️",
+"May God protect your dreams, guide your steps, and never let you lose hope.",
+"May you always have a reason to smile. 🌸"   
+];
+let finalWishShown = false;
+
+/* Canvas sizes and responsive particle counts */
+function resizeCanvases(){
+  [bgCanvas, effectCanvas].forEach(c => {
+    c.width = Math.floor(window.innerWidth * devicePixelRatio);
+    c.height = Math.floor(window.innerHeight * devicePixelRatio);
+    c.style.width = window.innerWidth + "px";
+    c.style.height = window.innerHeight + "px";
+    const ctx = c.getContext("2d");
+    ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  });
+}
+resizeCanvases();
+window.addEventListener("resize", () => {
+  resizeCanvases();
+});
+
+/* Helper: transition to scenes */
+function goToScene(name){
+  if(!scenes[name]) return;
+  // small cinematic transition
+  const prev = scenes[currentScene];
+  if(prev) prev.classList.remove("active");
+  scenes[name].classList.add("active");
+  scenes[name].focus();
+  currentScene = name;
+  // scene-specific actions
+  if(name === "gift") {
+    // float gift
+    startGiftFloat();
+  } else {
+    stopGiftFloat();
+  }
+  if(name === "reveal") {
+    revealName();
+  }
+}
+
+/* Invitation controls */
+openGiftBtn.addEventListener("click", () => {
+  // cinematic fade
+  goToScene("gift");
+});
+skipBtn.addEventListener("click", () => {
+  goToScene("reveal");
+});
+
+/* Back button from gift */
+backToInvite.addEventListener("click", () => goToScene("invite"));
+
+/* Gift interactions */
+let giftTilt = {x:0,y:0,rx:0,ry:0};
+let giftFloatRaf;
+function startGiftFloat(){
+  if(prefersReduced) return;
+  let phase = 0;
+  function floatLoop(){
+    phase += 0.01;
+    const floatY = Math.sin(phase) * 6;
+    gift.style.transform = `translate3d(0px,${floatY}px,0px) rotateX(${giftTilt.rx}deg) rotateY(${giftTilt.ry}deg)`;
+    giftFloatRaf = requestAnimationFrame(floatLoop);
+  }
+  cancelAnimationFrame(giftFloatRaf);
+  giftFloatRaf = requestAnimationFrame(floatLoop);
+}
+function stopGiftFloat(){ cancelAnimationFrame(giftFloatRaf); gift.style.transform = ""; }
+
+/* Pointer-based tilt */
+function onPointerMove(e){
+  if(!gift) return;
+  const rect = gift.getBoundingClientRect();
+  const cx = rect.left + rect.width/2;
+  const cy = rect.top + rect.height/2;
+  const dx = (e.clientX - cx);
+  const dy = (e.clientY - cy);
+  const rx = -dy / 18;
+  const ry = dx / 20;
+  giftTilt.rx = rx;
+  giftTilt.ry = ry;
+}
+if(!isTouch){
+  window.addEventListener("pointermove", onPointerMove);
+} else {
+  // touch tilt: use device tilt or simple touch
+  window.addEventListener("touchmove", (ev) => {
+    const e = ev.touches[0];
+    onPointerMove(e);
+  }, {passive:true});
+}
+
+/* Unwrap event - animate lid open, light burst and confetti, then go to reveal */
+unwrapBtn.addEventListener("click", async () => {
+  unwrapBtn.disabled = true;
+  giftLid.classList.add("open");
+  // light appears
+  boxLight.style.opacity = 1;
+  // small burst of confetti
+  launchConfetti(28, {x:window.innerWidth/2, y:window.innerHeight/2 - 60});
+  // subtle sound (if audio available, play a short chime)
+  await wait(700);
+  // cinematic transition to reveal
+  goToScene("reveal");
+  // small flourish
+  await wait(500);
+  // hide light
+  boxLight.style.opacity = 0;
+  unwrapBtn.disabled = false;
+});
+
+/* Reveal: show name and create candles */
+function revealName(){
+  whoName.textContent = birthdayConfig.name || "Friend";
+  createCandles(5);
+}
+
+/* Create cake candles */
+function createCandles(n=5){
+  candleRow.innerHTML = "";
+  // clamp number for performance
+  n = Math.max(1, Math.min(9, n));
+  for(let i=0;i<n;i++){
+    const c = document.createElement("div");
+    c.className = "candle";
+    c.setAttribute("role","img");
+    c.setAttribute("aria-label","Candle");
+    const flame = document.createElement("div");
+    flame.className = "flame";
+    c.appendChild(flame);
+    candleRow.appendChild(c);
+  }
+}
+
+/* Wish: extinguish candles, show smoke & particles, then show "Wish sent" */
+wishBtn.addEventListener("click", async () => {
+  wishBtn.disabled = true;
+  const candles = candleRow.querySelectorAll(".candle");
+  candles.forEach((c, idx) => {
+    setTimeout(()=> {
+      c.classList.add("extinguished");
+      // smoke particle
+      spawnSmoke({x: window.innerWidth/2 + (idx - candles.length/2)*18, y: window.innerHeight/2 - 80});
+    }, idx * 110);
+  });
+  // stars brighten
+  brightenStars();
+  await wait(900);
+  showFloatingMessage("Wish sent into the universe... ✨");
+  wishBtn.disabled = false;
+});
+
+/* Letter: Typewriter effect */
+openLetterBtn.addEventListener("click", async () => {
+  goToScene("letter");
+  await wait(350);
+  typeMessage(birthdayConfig.letter || "A heartfelt note...", letterContent);
+});
+readAgainBtn.addEventListener("click", () => typeMessage(birthdayConfig.letter || "A heartfelt note...", letterContent));
+toStarsBtn.addEventListener("click", () => goToScene("stars"));
+
+/* Stars: interactive starfield creation */
+function createStarField(count=24){
+  // clear existing
+  starGrid.innerHTML = "";
+  stars = [];
+  const grid = starGrid;
+  const w = grid.clientWidth || window.innerWidth;
+  const h = 420;
+  // create positions
+  for(let i=0;i<count;i++){
+    const s = document.createElement("div");
+    s.className = "star";
+    const x = Math.random()*(w-30) + 15;
+    const y = Math.random()*(h-80) + 40;
+    s.style.left = x + "px";
+    s.style.top = y + "px";
+    s.dataset.msg = starMessages[i % starMessages.length];
+    s.tabIndex = 0;
+    s.setAttribute("role","button");
+    s.setAttribute("aria-label","Star — click to reveal a message");
+    grid.appendChild(s);
+    s.addEventListener("click", onStarClick);
+    s.addEventListener("keypress", (ev) => { if(ev.key === "Enter" || ev.key === " ") onStarClick.call(s); });
+    stars.push(s);
+  }
+}
+function onStarClick(e){
+  if(this.classList.contains("discovered")) return;
+  this.classList.add("discovered");
+  discoveredCount++;
+  // tiny particle burst on click
+  const rect = this.getBoundingClientRect();
+  const x = rect.left + rect.width/2;
+  const y = rect.top + rect.height/2;
+  launchSparkles(12, {x,y});
+  // show message
+  showFloatingMessage(this.dataset.msg || "A little wish");
+  // after several, reveal final
+  if(discoveredCount >= Math.min(4, stars.length) && !finalWishShown){
+    setTimeout(() => {
+      showFloatingMessage("✨ The universe has one final message for you...");
+      setTimeout(()=> {
+        showFloatingMessage("You are exactly where you need to be. Keep shining.");
+        finalWishShown = true;
+      }, 1200);
+    }, 700);
+  }
+}
+finishStarsBtn.addEventListener("click", () => {
+  goToScene("reveal");
+});
+
+/* Back navigation */
+backToReveal.addEventListener("click", () => goToScene("reveal"));
+
+/* Music Player controls */
+let isPlaying = false;
+let isMuted = false;
+playBtn.addEventListener("click", async () => {
+  if(!audioReady) await prepareAudio();
+  if(!audioEl.src){ // no file present
+    showFloatingMessage("No music file found at: " + birthdayConfig.music);
+    return;
+  }
+  if(isPlaying){
+    audioEl.pause();
+    isPlaying = false;
+    playBtn.textContent = "Play Our Song 🎵";
+    playBtn.setAttribute("aria-pressed","false");
+    stopVisualizer();
+  } else {
+    await audioEl.play().catch(()=>{ /* user gesture required */ });
+    isPlaying = true;
+    playBtn.textContent = "Pause";
+    playBtn.setAttribute("aria-pressed","true");
+    startVisualizer();
+  }
+});
+muteBtn.addEventListener("click", () => {
+  isMuted = !isMuted;
+  audioEl.muted = isMuted;
+  muteBtn.textContent = isMuted ? "Unmute" : "Mute";
+  muteBtn.setAttribute("aria-pressed", String(isMuted));
+});
+
+/* Final cinematic surprise */
+finalBtn.addEventListener("click", async () => {
+  finalBtn.disabled = true;
+  finalOverlay.classList.add("show");
+  finalOverlay.setAttribute("aria-hidden","false");
+  // sequential messages then fireworks and confetti
+  finalHero.textContent = "One last thing...";
+  await wait(1200);
+  finalHero.textContent = "Your presence makes this world a little more interesting.";
+  await wait(1400);
+  finalHero.textContent = `Happy Birthday, ${birthdayConfig.name || "Friend"} ❤️`;
+  // celebrate
+  launchFireworksBurst(window.innerWidth/2, window.innerHeight/2 - 80, 6);
+  launchConfetti(120, {x:window.innerWidth/2, y:window.innerHeight/2 - 80});
+  finalBtn.disabled = false;
+});
+
+/* ===== Canvas Particle Systems & Effects ===== */
+const bgCtx = bgCanvas.getContext("2d");
+const effCtx = effectCanvas.getContext("2d");
+
+/* Particle constructors */
+function createBgParticles(n=80){
+  bgParticles = [];
+  const count = Math.floor(n * (isTouch ? 0.5 : 1) * (prefersReduced ? 0.5 : 1));
+  for(let i=0;i<count;i++){
+    bgParticles.push({
+      x: Math.random()*window.innerWidth,
+      y: Math.random()*window.innerHeight,
+      vx: (Math.random()-0.5)*0.1,
+      vy: (Math.random()*0.3)+0.04,
+      size: Math.random()*1.6 + 0.4,
+      glow: Math.random()*0.9 + 0.1,
+      hue: 240 + Math.random()*100
+    });
+  }
+}
+createBgParticles(90);
+
+/* Render background particles (stars & soften) */
+let bgRaf;
+function renderBg(){
+  bgCtx.clearRect(0,0,bgCanvas.width, bgCanvas.height);
+  const w = window.innerWidth, h = window.innerHeight;
+  // subtle radial vignette
+  let grd = bgCtx.createLinearGradient(0,0,w,h);
+  grd.addColorStop(0, "rgba(10,6,18,0.0)");
+  grd.addColorStop(1, "rgba(2,2,8,0.25)");
+  bgCtx.fillStyle = grd;
+  bgCtx.fillRect(0,0,w,h);
+
+  for(let p of bgParticles){
+    // move
+    p.x += p.vx * (prefersReduced ? 0.5 : 1.0);
+    p.y += p.vy * (prefersReduced ? 0.6 : 1.0);
+    if(p.y > h + 20) { p.y = -20; p.x = Math.random()*w; }
+    // draw glow
+    bgCtx.beginPath();
+    const r = p.size;
+    const g = bgCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r*8);
+    g.addColorStop(0, `rgba(255,245,220,${0.14*p.glow})`);
+    g.addColorStop(0.4, `rgba(160,120,255,${0.06*p.glow})`);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    bgCtx.fillStyle = g;
+    bgCtx.fillRect(p.x - r*8, p.y - r*8, r*16, r*16);
+    // small star center
+    bgCtx.fillStyle = `rgba(255,255,255,${0.8*p.glow})`;
+    bgCtx.beginPath();
+    bgCtx.arc(p.x, p.y, r, 0, Math.PI*2);
+    bgCtx.fill();
+  }
+  bgRaf = requestAnimationFrame(renderBg);
+}
+renderBg();
+
+/* Effect canvas: confetti, sparkles, smoke, fireworks */
+let effectRaf;
+function renderEffects(){
+  effCtx.clearRect(0,0,effectCanvas.width,effectCanvas.height);
+  // confetti
+  for(let i=confetti.length-1;i>=0;i--){
+    const c = confetti[i];
+    c.vy += 0.08;
+    c.x += c.vx;
+    c.y += c.vy;
+    c.rotation += c.spin;
+    effCtx.save();
+    effCtx.translate(c.x, c.y);
+    effCtx.rotate(c.rotation);
+    effCtx.fillStyle = c.color;
+    effCtx.fillRect(-c.w/2, -c.h/2, c.w, c.h);
+    effCtx.restore();
+    if(c.y > window.innerHeight + 80) confetti.splice(i,1);
+  }
+  // sparkles
+  for(let i=effectParticles.length-1;i>=0;i--){
+    const s = effectParticles[i];
+    s.x += s.vx; s.y += s.vy;
+    s.vx *= 0.99; s.vy *= 0.99;
+    s.life -= 1;
+    effCtx.beginPath();
+    effCtx.fillStyle = `rgba(255,230,160,${Math.max(0, s.life/60)})`;
+    effCtx.arc(s.x, s.y, s.size, 0, Math.PI*2);
+    effCtx.fill();
+    if(s.life <= 0) effectParticles.splice(i,1);
+  }
+  // smoke
+  for(let i=effectParticles.length-1;i>=0;i--){
+    // smoke is mixed in effectParticles with type property
+    const s = effectParticles[i];
+    if(s.type === 'smoke'){
+      s.x += s.vx; s.y += s.vy;
+      s.life -= 1;
+      effCtx.beginPath();
+      effCtx.fillStyle = `rgba(200,200,220,${Math.max(0, s.life/60)*0.12})`;
+      effCtx.arc(s.x, s.y, s.size * (1 + (60 - s.life)/60), 0, Math.PI*2);
+      effCtx.fill();
+      if(s.life <= 0) effectParticles.splice(i,1);
+    }
+  }
+  // fireworks
+  for(let i=fireworks.length-1;i>=0;i--){
+    const fw = fireworks[i];
+    fw.update();
+    fw.draw(effCtx);
+    if(fw.done) fireworks.splice(i,1);
+  }
+
+  effectRaf = requestAnimationFrame(renderEffects);
+}
+renderEffects();
+
+/* Confetti launch */
+function launchConfetti(amount=60, origin={x:window.innerWidth/2,y:window.innerHeight/2}){
+  const colors = ["#f6c85b","#ffd7fa","#7dd3fc","#8b5cf6","#ffc7d6"];
+  for(let i=0;i<amount;i++){
+    confetti.push({
+      x: origin.x + (Math.random()-0.5)*160,
+      y: origin.y + (Math.random()-0.5)*40,
+      vx: (Math.random()-0.5)*6,
+      vy: (Math.random()*-6) - 2,
+      w: Math.random()*8 + 6,
+      h: Math.random()*12 + 6,
+      rotation: Math.random()*Math.PI*2,
+      spin: (Math.random()-0.5)*0.2,
+      color: colors[Math.floor(Math.random()*colors.length)]
+    });
+  }
+}
+
+/* Sparkles launch */
+function launchSparkles(amount=18, origin){
+  for(let i=0;i<amount;i++){
+    effectParticles.push({
+      x: origin.x + (Math.random()-0.5)*18,
+      y: origin.y + (Math.random()-0.5)*18,
+      vx: (Math.random()-0.5)*6,
+      vy: (Math.random()-0.5)*6,
+      size: Math.random()*2 + 1,
+      life: Math.floor(Math.random()*40 + 30)
+    });
+  }
+}
+
+/* Smoke spawn */
+function spawnSmoke(origin){
+  effectParticles.push({
+    x: origin.x + (Math.random()-0.5)*8,
+    y: origin.y + (Math.random()-0.5)*6,
+    vx: (Math.random()-0.5)*0.6,
+    vy: -1.2 - Math.random()*0.4,
+    size: Math.random()*10 + 6,
+    life: 60,
+    type: 'smoke'
+  });
+}
+
+/* Fireworks - basic particle fireworks */
+function launchFireworksBurst(x,y,count=8){
+  for(let i=0;i<count;i++){
+    const hue = 240 + Math.random()*120;
+    fireworks.push(new Firework(x,y, hue));
+  }
+}
+function Firework(x,y,hue){
+  this.x = x; this.y = y;
+  this.vx = (Math.random()-0.5)*6;
+  this.vy = (Math.random()-0.9)*-12 - 4;
+  this.done = false;
+  this.hue = hue;
+  this.particles = [];
+  this.update = function(){
+    if(this.vy < 0){
+      this.vy += 0.45;
+      this.x += this.vx;
+      this.y += this.vy;
+      if(this.vy >= 0){
+        // explode
+        for(let i=0;i<28;i++){
+          const angle = Math.random()*Math.PI*2;
+          const speed = Math.random()*6 + 1.2;
+          this.particles.push({
+            x:this.x, y:this.y,
+            vx:Math.cos(angle)*speed,
+            vy:Math.sin(angle)*speed,
+            life: Math.floor(Math.random()*60+50),
+            hue: this.hue + (Math.random()*48-24)
+          });
+        }
+      }
+    } else {
+      // particles
+      for(let i=this.particles.length-1;i>=0;i--){
+        const p = this.particles[i];
+        p.vy += 0.12;
+        p.x += p.vx; p.y += p.vy;
+        p.life--;
+        if(p.life <= 0) this.particles.splice(i,1);
+      }
+      if(this.particles.length === 0) this.done = true;
+    }
+  };
+  this.draw = function(ctx){
+    for(let p of this.particles){
+      ctx.beginPath();
+      ctx.fillStyle = `hsla(${p.hue},88%,60%,${Math.max(0,p.life/80)})`;
+      ctx.arc(p.x, p.y, Math.max(0.8, p.life/18), 0, Math.PI*2);
+      ctx.fill();
+    }
+  };
+}
+
+/* Stars brightness effect */
+function brightenStars(){
+  // subtle glow over bg particles: spawn some sparkles
+  launchSparkles(18, {x:window.innerWidth/2, y:window.innerHeight/2 - 60});
+}
+
+/* Floating on-screen caption message */
+function showFloatingMessage(text, duration=2400){
+  const el = document.createElement("div");
+  el.textContent = text;
+  Object.assign(el.style, {
+    position: "fixed",
+    left: "50%",
+    top: "12%",
+    transform: "translateX(-50%)",
+    padding: "12px 18px",
+    borderRadius: "12px",
+    background: "linear-gradient(90deg, rgba(10,10,30,0.7), rgba(30,10,60,0.45))",
+    color: "white",
+    zIndex:9999,
+    boxShadow: "0 10px 30px rgba(2,6,34,0.6)",
+    opacity: 0,
+    transition: "opacity 320ms ease, transform 420ms ease"
+  });
+  document.body.appendChild(el);
+  requestAnimationFrame(()=> { el.style.opacity = 1; el.style.transform = "translateX(-50%) translateY(0)"; });
+  setTimeout(()=> { el.style.opacity = 0; el.style.transform = "translateX(-50%) translateY(-8px)"; setTimeout(()=> el.remove(), 420); }, duration);
+}
+
+/* Typewriter effect */
+let typingRaf;
+function typeMessage(txt, el){
+  cancelAnimationFrame(typingRaf);
+  el.textContent = "";
+  let i = 0;
+  const speed = Math.max(12, prefersReduced ? 24 : 26);
+  function step(){
+    if(i <= txt.length){
+      el.textContent = txt.slice(0, i);
+      i++;
+      typingRaf = requestAnimationFrame(()=> setTimeout(step, speed));
+    }
+  }
+  step();
+}
+
+/* Small helpers */
+function wait(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+/* ===== Audio Visualizer (Web Audio API) ===== */
+async function prepareAudio(){
+  if(audioReady) return;
+  if(!birthdayConfig.music) return;
+  // set audio src if available
+  audioEl.src = birthdayConfig.music;
+  audioEl.crossOrigin = "anonymous";
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 64;
+    dataArray = new Uint8Array(analyser.frequencyBinCount);
+    audioSource = audioCtx.createMediaElementSource(audioEl);
+    audioSource.connect(analyser);
+    analyser.connect(audioCtx.destination);
+    audioReady = true;
+  } catch(e){
+    // WebAudio might be blocked or unavailable; fallback: show message but continue
+    console.warn("Audio context unavailable", e);
+  }
+}
+
+function startVisualizer(){
+  if(!audioReady) return;
+  function loop(){
+    analyser.getByteFrequencyData(dataArray);
+    // simple bars
+    const bars = visualizerEl.querySelectorAll(".bar");
+    for(let i=0;i<bars.length;i++){
+      const val = dataArray[i % dataArray.length] / 255;
+      bars[i].style.height = Math.max(6, Math.round(val*26)) + "px";
+      bars[i].style.opacity = 0.7 + val*0.3;
+    }
+    animationIdAudio = requestAnimationFrame(loop);
+  }
+  loop();
+}
+function stopVisualizer(){
+  cancelAnimationFrame(animationIdAudio);
+  const bars = visualizerEl.querySelectorAll(".bar");
+  bars.forEach((b,i)=> { b.style.height = (6 + i*2) + "px"; b.style.opacity = 0.5; });
+}
+
+/* ===== Cursor follower & magnetic buttons ===== */
+if(!isTouch && !prefersReduced){
+  let cx = window.innerWidth/2, cy = window.innerHeight/2;
+  document.addEventListener("pointermove", (ev) => {
+    cursor.style.opacity = "1";
+    cx += (ev.clientX - cx) * 0.16;
+    cy += (ev.clientY - cy) * 0.16;
+    cursor.style.transform = `translate3d(${cx}px,${cy}px,0) scale(1)`;
+  });
+  // magnetic buttons: enlarge cursor on hover
+  document.querySelectorAll(".btn").forEach(b => {
+    b.addEventListener("pointerenter", ()=> cursor.style.transform += " scale(1.08)");
+    b.addEventListener("pointerleave", ()=> cursor.style.transform = cursor.style.transform.replace(" scale(1.08)",""));
+  });
+} else {
+  cursor.style.display = "none";
+}
+
+/* ===== Accessibility helpers: keyboard nav & focus outlines ===== */
+document.addEventListener("keydown", (ev) => {
+  if(ev.key === "Escape"){
+    // close final overlay
+    if(finalOverlay.classList.contains("show")){
+      finalOverlay.classList.remove("show");
+    }
+  }
+});
+
+/* ===== Initialize starfield on scene open ===== */
+createStarField(20);
+
+/* Auto-initialize letter content for accessibility (not typed until opened) */
+letterContent.textContent = "Someone wrote something for you... Click 'Read the Letter' to reveal the full message.";
+
+/* On load: populate name and set elements */
+function init(){
+  whoName.textContent = birthdayConfig.name || "Friend";
+  // set audio src but don't autoplay
+  if(birthdayConfig.music){
+    audioEl.src = birthdayConfig.music;
+  }
+  // pre-warm canvas for performance
+  resizeCanvases();
+  createBgParticles(100);
+  renderBg();
+  renderEffects();
+  // Lazy prepare audio on first user gesture
+  ["click","pointerdown","touchstart","keydown"].forEach(ev => {
+    window.addEventListener(ev, async function once(){
+      window.removeEventListener(ev, once);
+      await prepareAudio();
+    });
+  });
+}
+init();
+
+/* Lightweight interaction polish for mobile: disable some heavy effects */
+if(isTouch || window.innerWidth < 520 || prefersReduced){
+  // reduce bg particles
+  createBgParticles(40);
+}
+
+/* ===== Utilities & debug helpers for extension ===== */
+function slowMotion(duration=1000){
+  // not used now, reserved for slow cinematic transitions
+}
+
+/* ===== Run small entrance pulse on the invite button ===== */
+(function entrancePulse(){
+  const pulse = openGiftBtn;
+  pulse.animate([
+    { transform: "translateY(0) scale(1)" },
+    { transform: "translateY(-6px) scale(1.02)" },
+    { transform: "translateY(0) scale(1)" }
+  ], { duration: 2200, iterations: Infinity, easing: "ease-in-out", delay: 1200 });
+})();
+
+/* Expose some functions to window for debugging or custom controls */
+window.birthdayUniverse = {
+  goToScene,
+  launchConfetti,
+  launchFireworksBurst,
+  createStarField,
+  config: birthdayConfig
+};
+
+/* Helper: show initial hint for mobile */
+if(isTouch){
+  showFloatingMessage("Tip: tap and hold some elements, and explore gently.");
+}
+
+/* Ensure scene transitions accessible */
+document.querySelectorAll(".scene").forEach(s => {
+  s.addEventListener("transitionend", () => {
+    // keep focus inside scenes for keyboard users
+  });
+});
+
+</script>
+</body>
+</html>
